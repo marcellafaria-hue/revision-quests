@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Storm! Grade 7 Units 3–6 Team Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#2b1055; --bg2:#7597de;
+  --ink:#0b2230; --white:#fff;
+  --pink:#ff6b6b; --orange:#ff9f1c; --yellow:#ffe66d; --green:#06d6a0; --blue:#118ab2; --purple:#0a9396; --red:#e63946; --lime:#80ed99;
+  --radius:22px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Nunito',system-ui,sans-serif; color:var(--white);
+  background:radial-gradient(circle at 15% 10%,#1fb5b0 0%,transparent 45%),radial-gradient(circle at 90% 85%,#ff6b6b 0%,transparent 38%),linear-gradient(160deg,#061a33 0%,#0b3554 50%,#0a4f5c 100%);
+  min-height:100vh; overflow-x:hidden;
+}
+h1,h2,h3,button,.tile,.fred{font-family:'Fredoka',sans-serif}
+button{cursor:pointer;border:none;font-size:inherit}
+.hidden{display:none!important}
+
+/* floating background shapes */
+.bubbles{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.bubbles span{position:absolute;bottom:-120px;border-radius:50%;opacity:.18;animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-120vh) rotate(360deg)}}
+
+.screen{position:relative;z-index:1;min-height:100vh;padding:24px clamp(12px,3vw,40px)}
+
+/* ---------- SETUP ---------- */
+#setup{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center}
+.logo{font-size:clamp(48px,9vw,110px);font-weight:700;line-height:1;letter-spacing:1px;
+  background:linear-gradient(90deg,#7fffd4,var(--yellow),var(--pink),#7fffd4);background-size:300% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite;
+  filter:drop-shadow(0 6px 0 rgba(0,0,0,.25))}
+@keyframes shine{to{background-position:300% 0}}
+.tagline{font-size:clamp(16px,2vw,22px);opacity:.9}
+.card{background:rgba(255,255,255,.1);backdrop-filter:blur(8px);border:2px solid rgba(255,255,255,.2);border-radius:var(--radius);padding:24px;width:min(760px,100%)}
+.card h3{font-size:22px;margin-bottom:12px}
+.pills{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.15);color:#fff;padding:10px 20px;border-radius:999px;font-size:20px;font-weight:600;transition:.15s}
+.pill.on{background:#06d6a0;color:var(--ink);transform:scale(1.08);box-shadow:0 4px 0 #038a67}
+.team-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}
+.team-input{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.2);border-radius:14px;padding:8px 10px}
+.team-input .emo{font-size:28px;cursor:pointer;user-select:none}
+.team-input input{flex:1;min-width:0;background:transparent;border:none;border-bottom:2px dashed rgba(255,255,255,.4);color:#fff;font:600 18px 'Fredoka';padding:4px}
+.team-input input:focus{outline:none;border-bottom-color:var(--yellow)}
+.opts{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:6px;font-size:18px}
+.opts label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.opts input{width:22px;height:22px;accent-color:var(--yellow)}
+.big-btn{background:linear-gradient(180deg,#9bffe0,#06d6a0);color:var(--ink);font-size:clamp(24px,3vw,34px);font-weight:700;padding:16px 56px;border-radius:999px;box-shadow:0 8px 0 #037a5c,0 14px 30px rgba(0,0,0,.35);transition:transform .1s}
+.big-btn:hover{transform:translateY(-3px) rotate(-1deg)}
+.big-btn:active{transform:translateY(5px);box-shadow:0 3px 0 #037a5c}
+.howto{font-size:16px;opacity:.85;max-width:720px;line-height:1.5}
+
+/* ---------- GAME ---------- */
+#game{display:flex;flex-direction:column;gap:18px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mini-logo{font-size:28px;font-weight:700;color:var(--yellow)}
+.top-actions{display:flex;gap:8px}
+.icon-btn{background:rgba(255,255,255,.15);color:#fff;padding:8px 14px;border-radius:12px;font-size:16px;font-weight:600}
+.icon-btn:hover{background:rgba(255,255,255,.28)}
+.scoreboard{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.team{position:relative;min-width:150px;flex:1 1 150px;max-width:240px;border-radius:18px;padding:10px 14px 12px;text-align:center;
+  background:var(--c);box-shadow:0 6px 0 rgba(0,0,0,.25);transition:transform .25s, box-shadow .25s;opacity:.75}
+.team.turn{opacity:1;transform:translateY(-6px) scale(1.06);box-shadow:0 0 0 4px #fff,0 0 28px 6px rgba(255,255,255,.55),0 10px 0 rgba(0,0,0,.25)}
+.team.turn::before{content:"YOUR TURN!";position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:#fff;color:var(--ink);font:700 12px 'Fredoka';padding:3px 10px;border-radius:999px;white-space:nowrap;animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateX(-50%) translateY(-3px)}}
+.team .tname{font:600 18px 'Fredoka';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team .tscore{font:700 40px 'Fredoka';line-height:1.1;text-shadow:0 3px 0 rgba(0,0,0,.2)}
+.team .adj{display:flex;justify-content:center;gap:6px;margin-top:4px}
+.team .adj button{background:rgba(0,0,0,.25);color:#fff;width:30px;height:26px;border-radius:8px;font-weight:700;font-size:16px}
+.team .adj button:hover{background:rgba(0,0,0,.45)}
+.pop{animation:pop .5s}
+@keyframes pop{30%{transform:scale(1.35)}}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:14px;max-width:1200px;margin:6px auto 0;width:100%}
+.tile{aspect-ratio:1/1;border-radius:20px;font-size:clamp(34px,4vw,52px);font-weight:700;color:#fff;background:var(--c);
+  box-shadow:0 8px 0 rgba(0,0,0,.28),inset 0 -6px 0 rgba(0,0,0,.12),inset 0 6px 0 rgba(255,255,255,.25);
+  transition:transform .15s;text-shadow:0 3px 0 rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;position:relative}
+.tile:hover:not(.used){transform:translateY(-5px) rotate(-3deg) scale(1.05)}
+.tile:active:not(.used){transform:translateY(4px)}
+.tile.used{background:rgba(255,255,255,.08);box-shadow:none;color:rgba(255,255,255,.25);cursor:default;font-size:28px}
+.tile.used .who{position:absolute;bottom:6px;right:8px;font-size:22px}
+.status{text-align:center;font:500 20px 'Fredoka';opacity:.9}
+
+/* ---------- MODALS ---------- */
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(10,5,30,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.qbox{background:#fff;color:var(--ink);border-radius:28px;width:min(980px,100%);max-height:96vh;overflow:auto;padding:clamp(18px,3vw,36px);position:relative;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);animation:zoom .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes zoom{from{transform:scale(.4) rotate(-6deg);opacity:0}}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.qnum{background:var(--c);color:#fff;font:700 22px 'Fredoka';padding:6px 16px;border-radius:999px}
+.qcat{font:600 18px 'Fredoka';color:#0f6e80}
+.qteam{font:600 18px 'Fredoka';padding:6px 14px;border-radius:999px;color:#fff}
+.qtext{font:600 clamp(26px,3.6vw,44px)/1.2 'Fredoka';margin:14px 0 20px;text-align:center}
+.timer{height:14px;background:#eee;border-radius:999px;overflow:hidden;margin-bottom:18px}
+.timer div{height:100%;width:100%;background:linear-gradient(90deg,var(--green),var(--yellow),var(--red));transition:width 1s linear}
+.timer-label{text-align:center;font:700 20px 'Fredoka';margin:-10px 0 12px;color:#0f6e80}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.choice{border-radius:18px;padding:16px 18px;font:600 clamp(18px,2.2vw,26px) 'Fredoka';color:#fff;text-align:left;display:flex;gap:12px;align-items:center;
+  box-shadow:0 6px 0 rgba(0,0,0,.2);transition:.25s;cursor:default}
+.choice b{background:rgba(255,255,255,.3);border-radius:10px;min-width:40px;height:40px;display:flex;align-items:center;justify-content:center}
+.choice:nth-child(1){background:var(--red)} .choice:nth-child(2){background:var(--blue)}
+.choice:nth-child(3){background:var(--orange)} .choice:nth-child(4){background:var(--green)}
+.choice.wrong{opacity:.25;transform:scale(.96)}
+.choice.right{transform:scale(1.04);box-shadow:0 0 0 5px var(--ink),0 6px 0 rgba(0,0,0,.2);animation:wiggle .6s}
+@keyframes wiggle{25%{transform:scale(1.06) rotate(1.5deg)}75%{transform:scale(1.06) rotate(-1.5deg)}}
+.fact{margin-top:18px;background:#fff6d6;border:3px dashed var(--orange);border-radius:18px;padding:14px 18px;font-size:clamp(16px,1.8vw,21px);line-height:1.45;animation:zoom .4s}
+.fact strong{font-family:'Fredoka'}
+.talk{margin-top:12px;background:#e8f6ff;border:3px solid var(--blue);border-radius:18px;padding:12px 18px;font-size:clamp(16px,1.8vw,20px);line-height:1.4}
+.talk strong{font-family:'Fredoka';color:var(--blue)}
+.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.btn{font:700 20px 'Fredoka';padding:12px 26px;border-radius:999px;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25);transition:transform .1s}
+.btn:hover{transform:translateY(-2px)} .btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.btn.reveal{background:var(--purple);font-size:24px;padding:14px 40px}
+.btn.ok{background:#1fae4b} .btn.no{background:var(--red)} .btn.steal{background:var(--orange)} .btn.bonus{background:var(--blue)} .btn.grey{background:#8a84a8}
+.steal-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.steal-row .btn{font-size:17px;padding:8px 16px}
+.close-x{position:absolute;top:12px;right:16px;background:#eee;color:#555;width:36px;height:36px;border-radius:50%;font-size:20px;font-weight:700}
+
+/* power-up */
+.pbox{width:min(560px,100%);text-align:center;perspective:900px}
+.flip{position:relative;height:340px;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,1.4,.5,1)}
+.flip.go{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:28px;backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.face.front{background:repeating-linear-gradient(45deg,#0a9396 0 22px,#12b5b8 22px 44px);font:700 120px 'Fredoka';color:var(--yellow);text-shadow:0 6px 0 rgba(0,0,0,.3);cursor:pointer}
+.face.front small{font-size:22px;color:#fff;text-shadow:none}
+.face.back{background:#fff;color:var(--ink);transform:rotateY(180deg)}
+.picon{font-size:90px;line-height:1}
+.pname{font:700 40px 'Fredoka';margin:8px 0}
+.pdesc{font-size:20px;margin-bottom:14px}
+.targets{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.targets .btn{font-size:18px;padding:10px 18px}
+
+/* end */
+#end{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center}
+.podium{display:flex;align-items:flex-end;gap:14px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.pod{width:170px;border-radius:18px 18px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:14px 8px;background:var(--c);box-shadow:0 8px 0 rgba(0,0,0,.25);animation:grow .9s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes grow{from{transform:scaleY(0);transform-origin:bottom}}
+.pod .medal{font-size:54px}
+.pod .pn{font:700 22px 'Fredoka'} .pod .ps{font:700 40px 'Fredoka'}
+.others{font-size:20px;opacity:.9}
+canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+
+@media (max-width:640px){.choices{grid-template-columns:1fr}.grid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}}
+</style>
+</head>
+<body>
+<div class="bubbles" id="bubbles"></div>
+<canvas id="confetti"></canvas>
+
+<!-- SETUP -->
+<section id="setup" class="screen">
+  <div class="logo">Quiz Storm! ⚡</div>
+  <div class="tagline">🌊 Units 3–6 revision · 🗣️ Speak English · 🏆 Win as a team</div>
+
+  <div class="card">
+    <h3>How many teams?</h3>
+    <div class="pills" id="teamCount"></div>
+    <div class="team-inputs" id="teamInputs"></div>
+  </div>
+
+  <div class="card">
+    <h3>Game options</h3>
+    <div class="opts">
+      <label><input type="checkbox" id="optTimer" checked> 30-second timer</label>
+      <label><input type="checkbox" id="optPower" checked> Surprise power-ups</label>
+      <label><input type="checkbox" id="optSound" checked> Sound effects</label>
+    </div>
+  </div>
+
+  <button class="big-btn" id="startBtn">Let's play! 🚀</button>
+  <p class="howto">Teams take turns choosing a number. Read the question aloud, discuss <b>in English</b>, and give your answer. Correct = <b>+10 points</b>. Then chat about the <b>Talk Time</b> question in full sentences. Watch out for surprise power-ups! Tap an emoji to change it.</p>
+</section>
+
+<!-- GAME -->
+<section id="game" class="screen hidden">
+  <div class="topbar">
+    <div class="mini-logo">Quiz Storm! ⚡</div>
+    <div class="top-actions">
+      <button class="icon-btn" id="muteBtn">🔊 Sound</button>
+      <button class="icon-btn" id="skipTurnBtn">⏭️ Next team</button>
+      <button class="icon-btn" id="endBtn">🏁 End game</button>
+    </div>
+  </div>
+  <div class="scoreboard" id="scoreboard"></div>
+  <div class="status" id="status"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<!-- END -->
+<section id="end" class="screen hidden">
+  <div class="logo" id="winnerTitle">We have a winner!</div>
+  <div class="podium" id="podium"></div>
+  <div class="others" id="others"></div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+    <button class="big-btn" id="againBtn">Play again 🔁</button>
+    <button class="icon-btn" id="backBtn" style="font-size:20px;padding:14px 22px">← Back to board</button>
+  </div>
+</section>
+
+<!-- QUESTION MODAL -->
+<div class="overlay hidden" id="qModal">
+  <div class="qbox" id="qbox">
+    <button class="close-x" id="qClose" title="Close (question stays available)">×</button>
+    <div class="qhead">
+      <span class="qnum" id="qNum">#1</span>
+      <span class="qcat" id="qCat"></span>
+      <span class="qteam" id="qTeam"></span>
+    </div>
+    <div class="qtext" id="qText"></div>
+    <div id="timerWrap"><div class="timer"><div id="timerBar"></div></div><div class="timer-label" id="timerLabel">30</div></div>
+    <div class="choices" id="choices"></div>
+    <div id="afterReveal" class="hidden">
+      <div class="fact" id="qFact"></div>
+      <div class="talk" id="qTalk"></div>
+    </div>
+    <div class="actions" id="qActions"></div>
+    <div class="steal-row hidden" id="stealRow"></div>
+  </div>
+</div>
+
+<!-- POWER-UP MODAL -->
+<div class="overlay hidden" id="pModal">
+  <div class="pbox">
+    <div class="flip" id="flip">
+      <div class="face front" id="pFront">?<small>Tap to reveal your power-up!</small></div>
+      <div class="face back">
+        <div class="picon" id="pIcon"></div>
+        <div class="pname" id="pName"></div>
+        <div class="pdesc" id="pDesc"></div>
+        <div class="targets" id="pTargets"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =================== QUESTIONS =================== */
+const QUESTIONS = [
+ /* ---------- UNIT 3: WHY DO WE NEED TO BELONG? ---------- */
+ {cat:"🌿 Unit 3: Belonging", q:"What does the Māori word 'whānau' mean?", c:["A traditional dance","Extended family","A warrior","A forest"], a:1,
+  f:"<strong>Whānau</strong> means extended family: not just parents and children, but grandparents, aunts, uncles, cousins and the people who care for you.",
+  t:"Who is part of your 'whānau'? Describe one person who makes you feel you belong."},
+ {cat:"🌿 Unit 3: Belonging", q:"What is foster care?", c:["A summer camp for teenagers","When a child lives with and is cared for by a family that is not their birth family","A type of boarding school","A hospital for children"], a:1,
+  f:"In <strong>foster care</strong>, a child is looked after by another family, usually for a period of time, when their birth family can't care for them.",
+  t:"What do you think a child in foster care needs most? Explain your answer."},
+ {cat:"🎬 Unit 3: Wilderpeople", q:"In Hunt for the Wilderpeople, what does Ricky write to express his feelings?", c:["Raps","Haikus","Letters","A diary"], a:1,
+  f:"Ricky writes <strong>haikus</strong>! Short poems help him express big feelings in just a few words.",
+  t:"How does Ricky change from the beginning to the end of the film?"},
+ {cat:"🎬 Unit 3: Wilderpeople", q:"Where is Hunt for the Wilderpeople set?", c:["Australia","Canada","New Zealand","Scotland"], a:2,
+  f:"It's set in the bush of <strong>New Zealand</strong> and directed by New Zealander Taika Waititi. The film shows Māori and Pākehā culture.",
+  t:"How can a film help us understand another culture? Give an example."},
+ {cat:"🌸 Unit 3: Haiku", q:"What is the syllable pattern of a traditional haiku?", c:["3 – 5 – 3","5 – 7 – 5","7 – 5 – 7","5 – 5 – 5"], a:1,
+  f:"A haiku has three lines: <strong>5 – 7 – 5 syllables</strong>. It started in Japan and is often about nature or a moment in time.",
+  t:"As a team, create a haiku about this class! Count the syllables on your fingers."},
+
+ /* ---------- UNIT 4: THE TEMPEST ---------- */
+ {cat:"🌊 Unit 4: The Tempest", q:"What is a 'tempest'?", c:["A violent storm","A magic book","An island","A shipwreck"], a:0,
+  f:"A <strong>tempest</strong> is a violent storm. In the play, Ariel creates the storm on Prospero's orders to bring his enemies to the island.",
+  t:"Describe a storm using two adjectives and one simile."},
+ {cat:"🌊 Unit 4: The Tempest", q:"Before he was sent away, Prospero was the Duke of which city?", c:["Naples","Venice","Milan","Rome"], a:2,
+  f:"Prospero was the <strong>Duke of Milan</strong>. His brother Antonio stole his title and sent him and baby Miranda away on a boat.",
+  t:"How would you feel if your brother or sister betrayed you? What would you do?"},
+ {cat:"🌊 Unit 4: The Tempest", q:"Who is Ariel?", c:["Prospero's daughter","A spirit who serves Prospero","The King of Naples","Caliban's mother"], a:1,
+  f:"<strong>Ariel is a spirit</strong>. Prospero freed Ariel from a tree, and Ariel serves him in exchange for the promise of freedom.",
+  t:"If you were Ariel, would you obey Prospero? Why or why not?"},
+ {cat:"🌊 Unit 4: The Tempest", q:"Many readers link The Tempest to colonialism. Which character lived on the island before Prospero arrived and lost control of it?", c:["Ferdinand","Caliban","Gonzalo","Miranda"], a:1,
+  f:"<strong>Caliban</strong> says, 'This island's mine.' Prospero takes control of the island and makes him a servant, which is why many people connect the play to colonialism.",
+  t:"Is The Tempest a play about colonialism? Justify your opinion with an example."},
+ {cat:"🌊 Unit 4: The Tempest", q:"What does Prospero decide to do at the end of the play?", c:["Take revenge on everyone","Stay on the island forever","Forgive his enemies and give up his magic","Become King of Naples"], a:2,
+  f:"Prospero chooses <strong>forgiveness</strong>: he forgives his enemies, frees Ariel and gives up his magic.",
+  t:"Is it always better to forgive and forget? Justify your answer."},
+
+ /* ---------- MODAL VERBS ---------- */
+ {cat:"🔮 Modal Verbs", q:"Leo has been running for two hours. He ___ be exhausted!", c:["must","can't","mustn't","shouldn't"], a:0,
+  f:"<strong>Must</strong> = I'm almost sure this is true (deduction). He has been running for two hours, so he must be tired.",
+  t:"Look at your teacher. Make a deduction: 'She must be... because...'"},
+ {cat:"🔮 Modal Verbs", q:"That ___ be Sarah at the door. She's in Paris this week!", c:["must","can't","might","should"], a:1,
+  f:"<strong>Can't</strong> = I'm almost sure this is NOT true. Sarah is in Paris, so it can't be her.",
+  t:"Make a deduction about a classmate's weekend using 'can't' or 'must'."},
+ {cat:"🔮 Modal Verbs", q:"Take an umbrella. It ___ rain later.", c:["might","must","can't","mustn't"], a:0,
+  f:"<strong>Might / may</strong> = it's possible, but we're not sure.",
+  t:"Say two things that might happen this weekend."},
+
+ /* ---------- FIGURATIVE LANGUAGE ---------- */
+ {cat:"🎨 Figurative Language", q:"'The wind whispered secrets through the trees.' What figure of speech is this?", c:["Simile","Hyperbole","Personification","Alliteration"], a:2,
+  f:"<strong>Personification</strong>: giving human actions or feelings to things that are not human. The wind can't really whisper!",
+  t:"Personify an object in this classroom. What does it say or feel?"},
+ {cat:"🎨 Figurative Language", q:"'For Ariel, the island was a prison.' What figure of speech is this?", c:["Simile","Metaphor","Onomatopoeia","Alliteration"], a:1,
+  f:"It's a <strong>metaphor</strong>: it says something IS something else. A simile uses 'like' or 'as' (the island was LIKE a prison).",
+  t:"Make a metaphor about school: 'School is a...' Explain it."},
+ {cat:"🎨 Figurative Language", q:"'My backpack weighs a ton!' What figure of speech is this?", c:["Imagery","Hyperbole","Personification","Simile"], a:1,
+  f:"<strong>Hyperbole</strong> is a big exaggeration for effect. Your backpack doesn't really weigh 1,000 kg... we hope!",
+  t:"Use a hyperbole to describe how hungry, tired or bored you are."},
+
+ /* ---------- UNIT 5: FRIENDS FOREVER? / ADDRESS UNKNOWN ---------- */
+ {cat:"✉️ Unit 5: Friends Forever?", q:"What is an epistolary novella?", c:["A long novel about war","A short novel told through letters","A collection of poems","A play with five acts"], a:1,
+  f:"A <strong>novella</strong> is a short novel, and <strong>epistolary</strong> means it's told through letters. Address Unknown is both!",
+  t:"Would you rather read a story told in letters or in text messages? Why?"},
+ {cat:"✉️ Unit 5: Friends Forever?", q:"What does 'anti-Semitism' mean?", c:["Love of history","Hatred of or discrimination against Jewish people","A type of government","A religion"], a:1,
+  f:"<strong>Anti-Semitism</strong> is hostility, prejudice or discrimination against Jewish people. In Address Unknown, Max is Jewish, and this destroys his friendship with Martin.",
+  t:"Why is it important to speak up against prejudice? Give a reason."},
+ {cat:"✉️ Unit 5: Friends Forever?", q:"What is propaganda?", c:["Information used to persuade people to believe an idea, often in a misleading way","A newspaper's sports section","A friendly letter","A scientific report"], a:0,
+  f:"<strong>Propaganda</strong> spreads ideas to control what people think. In Address Unknown, Martin changes after he returns to Germany and starts believing Nazi propaganda.",
+  t:"Can social media be a type of propaganda? Explain your opinion."},
+ {cat:"✉️ Unit 5: Address Unknown", q:"Why does Martin turn against his friend Max?", c:["Max owes him money","Martin is influenced by Nazi ideas after returning to Germany","Max sold their gallery","Max moved to Germany too"], a:1,
+  f:"Back in Germany, <strong>Martin is influenced by Hitler and the Nazis</strong>, and he cuts off his friendship with Max because Max is Jewish.",
+  t:"What factors can cause a friendship to break down? Name two."},
+ {cat:"✉️ Unit 5: Address Unknown", q:"Who wrote Address Unknown?", c:["Virginia Woolf","Kathrine Kressmann Taylor","Anne Frank","Jane Austen"], a:1,
+  f:"<strong>Kathrine Kressmann Taylor</strong>. It was published in 1938 as 'Kressmann Taylor', because editors thought it was too strong to appear under a woman's name.",
+  t:"Why did some women writers hide their names? Connect it to Unit 6!"},
+
+ /* ---------- CONDITIONALS ---------- */
+ {cat:"🌦️ Conditionals", q:"If Max ___ another letter, Martin will be in danger.", c:["send","sends","will send","sent"], a:1,
+  f:"First conditional: <strong>If + present simple, ... will + verb</strong>. No 'will' after 'if'!",
+  t:"Finish the sentence: 'If I get a good grade this term, I will...'"},
+ {cat:"💭 Conditionals", q:"If I ___ on Prospero's island, I would make friends with Ariel.", c:["am","were","will be","would be"], a:1,
+  f:"Second conditional: <strong>If + past simple (were), ... would + verb</strong>. It's an imaginary situation.",
+  t:"If you were stuck on a magic island, what three things would you want with you?"},
+
+ /* ---------- VERB PATTERNS ---------- */
+ {cat:"🔗 Verb Patterns", q:"Hec and Ricky kept ___ through the bush for months.", c:["to walk","walking","walk","walked"], a:1,
+  f:"<strong>Keep + -ing</strong>. Other verbs like this: enjoy, finish, avoid, can't stand, don't mind.",
+  t:"What do you keep doing even when you're tired?"},
+ {cat:"🔗 Verb Patterns", q:"Paula wanted Ricky ___ with her.", c:["come","coming","to come","that he come"], a:2,
+  f:"<strong>Want + object + to + infinitive</strong>: She wanted him to come. Same with ask, tell, expect, allow.",
+  t:"What do your teachers expect you to do? Use 'They expect us to...'"},
+
+ /* ---------- UNIT 6: DO GIRLS RUN THE WORLD? ---------- */
+ {cat:"✒️ Unit 6: Women Writers", q:"Mary Ann Evans wrote her novels under which male pen name?", c:["George Eliot","Mark Twain","Lewis Carroll","George Orwell"], a:0,
+  f:"Mary Ann Evans wrote as <strong>George Eliot</strong> so that her work would be taken seriously in the 1800s.",
+  t:"If you had to choose a pen name, what would it be? Why?"},
+ {cat:"✒️ Unit 6: Women Writers", q:"The Brontë sisters first published their novels as...", c:["The Smith Sisters","Currer, Ellis and Acton Bell","The Yorkshire Ladies","Anonymous"], a:1,
+  f:"Charlotte, Emily and Anne Brontë used the names <strong>Currer, Ellis and Acton Bell</strong>. They kept their initials but hid that they were women.",
+  t:"Why does women's writing matter? Give one reason."},
+ {cat:"✒️ Unit 6: Women Writers", q:"Virginia Woolf said a woman needs money and ___ of her own to write fiction.", c:["a pen","a room","a husband","a library"], a:1,
+  f:"In her essay <strong>A Room of One's Own</strong> (1929), Woolf argued that women needed money and their own space to write.",
+  t:"What do you need to concentrate and be creative? Describe your ideal study space."},
+
+ /* ---------- HISTORY ---------- */
+ {cat:"🏛️ History", q:"Shakespeare's plays were performed at which famous London theatre?", c:["The Globe","The Colosseum","The Royal Albert Hall","The Odeon"], a:0,
+  f:"<strong>The Globe</strong> was built in 1599. Poor audiences paid one penny to stand in front of the stage, and they were called 'groundlings'!",
+  t:"Would you rather watch a play, a film or a concert? Why?"},
+ {cat:"🏛️ History", q:"The letters in Address Unknown begin in 1932. In which year did Hitler become Chancellor of Germany?", c:["1918","1933","1939","1945"], a:1,
+  f:"Hitler became Chancellor in January <strong>1933</strong>. The letters show how quickly ordinary people changed in that time.",
+  t:"What can we learn from history about how propaganda works?"},
+
+ /* ---------- HARRY POTTER ---------- */
+ {cat:"⚡ Harry Potter", q:"Why did J.K. Rowling's publisher ask her to use initials instead of her first name?", c:["Her name was too long","They thought boys might not want to read a book by a woman","She wanted to be famous","It was a printing mistake"], a:1,
+  f:"Her publisher feared <strong>boys wouldn't read a book written by a woman</strong>. Just like George Eliot and the Brontës! The 'K' comes from her grandmother, Kathleen.",
+  t:"Do you think boys and girls like different books? Justify your opinion."},
+ {cat:"⚡ Harry Potter", q:"What position does Harry play in Quidditch?", c:["Keeper","Beater","Chaser","Seeker"], a:3,
+  f:"Harry is a <strong>Seeker</strong>: he has to catch the Golden Snitch, which is worth 150 points!",
+  t:"Which Hogwarts house would you be in? Why?"},
+
+ /* ---------- MINECRAFT ---------- */
+ {cat:"⛏️ Minecraft", q:"In Minecraft, what is the weakest pickaxe that can mine diamonds?", c:["Wooden","Stone","Iron","Gold"], a:2,
+  f:"You need at least an <strong>iron pickaxe</strong>. With a wooden, stone or gold pickaxe, the diamond ore breaks and drops nothing!",
+  t:"Describe your best Minecraft adventure or the best thing you have ever built."},
+ {cat:"⛏️ Minecraft", q:"What happens if you use a name tag to name a sheep 'jeb_'?", c:["It explodes","Its wool changes through all the rainbow colours","It turns upside down","It starts to fly"], a:1,
+  f:"A sheep named <strong>jeb_</strong> becomes a rainbow sheep! 🌈 (Name a mob 'Dinnerbone' and it turns upside down.)",
+  t:"If you could add a new secret to Minecraft, what would it be?"},
+
+ /* ---------- WORLD CUP ---------- */
+ {cat:"⚽ World Cup", q:"In the 2014 World Cup semi-final in Brazil, which team beat Brazil 7–1?", c:["Argentina","Germany","Netherlands","Spain"], a:1,
+  f:"<strong>Germany</strong> won 7–1 in Belo Horizonte, one of the most surprising results in World Cup history. 😢",
+  t:"What's the most surprising sports result you have ever seen?"},
+ {cat:"⚽ World Cup", q:"How many teams played in the 2026 World Cup?", c:["24","32","40","48"], a:3,
+  f:"The 2026 World Cup was the first with <strong>48 teams</strong>. Before that, there were 32.",
+  t:"Is it better to have more teams in the World Cup? Give your opinion."}
+];
+
+
+/* =================== POWER-UPS =================== */
+const POWERS = [
+  {id:"bonus", icon:"🎁", name:"Bonus +20!", desc:"Lucky you! Your team gets 20 extra points."},
+  {id:"lucky", icon:"🍀", name:"Lucky 7", desc:"Seven lucky points for your team!"},
+  {id:"double", icon:"✨", name:"Double It!", desc:"Your score is doubled!"},
+  {id:"steal", icon:"🦝", name:"Sneaky Steal", desc:"Steal 15 points from another team. Choose your victim:", target:true},
+  {id:"swap", icon:"🔄", name:"Score Swap", desc:"Swap scores with any team. Choose wisely!", target:true, optional:true},
+  {id:"gift", icon:"💝", name:"Kindness Gift", desc:"Be kind! Give 10 free points to another team:", target:true},
+  {id:"zap", icon:"⚡", name:"Zap!", desc:"Every other team loses 5 points!"},
+  {id:"oops", icon:"🙈", name:"Oops!", desc:"Banana peel! Your team loses 10 points."},
+  {id:"shield", icon:"🛡️", name:"Nothing Happens", desc:"Phew... a quiet card. Keep your points!"}
+];
+
+/* =================== STATE =================== */
+const COLORS = ["#ff6b6b","#118ab2","#f4a261","#06d6a0","#9d4edd","#e9c46a"];
+const TILE_COLORS = ["#0a9396","#ff6b6b","#118ab2","#f4a261","#06d6a0","#e76f51","#277da1","#43aa8b","#f9844a","#4d908e"];
+const EMOJIS = ["🦈","🐬","🐙","🐳","🐧","🐢","🦀","🐠","🦭","🪼","🐡","🦑"];
+const DEFAULT_NAMES = ["Sharks","Dolphins","Octopuses","Whales","Penguins","Turtles"];
+let teamCount = 4;
+let setupTeams = DEFAULT_NAMES.map((n,i)=>({name:n, emoji:EMOJIS[i]}));
+let teams = [], turn = 0, order = [], used = {}, opts = {}, current = null, timerId = null, soundOn = true;
+
+const $ = id => document.getElementById(id);
+
+/* =================== SOUND =================== */
+let actx = null;
+function tone(freq, dur, type="sine", delay=0, vol=.18){
+  if(!soundOn) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq;
+    const t = actx.currentTime + delay;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t+dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+dur);
+  }catch(e){}
+}
+const sfx = {
+  open(){ [392,523,659].forEach((f,i)=>tone(f,.15,"triangle",i*.07)); },
+  reveal(){ tone(880,.2,"triangle"); tone(1175,.3,"triangle",.1); },
+  right(){ [523,659,784,1047].forEach((f,i)=>tone(f,.2,"square",i*.09,.1)); },
+  wrong(){ tone(220,.3,"sawtooth",0,.12); tone(165,.45,"sawtooth",.22,.12); },
+  power(){ [523,622,784,932,1047,1245].forEach((f,i)=>tone(f,.12,"square",i*.06,.08)); },
+  tick(){ tone(1000,.05,"square",0,.05); },
+  buzz(){ tone(140,.7,"sawtooth",0,.15); },
+  win(){ [523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.22,"triangle",i*.13)); }
+};
+
+/* =================== BACKGROUND =================== */
+(function(){
+  const b = $("bubbles");
+  for(let i=0;i<18;i++){
+    const s = document.createElement("span"), size = 30+Math.random()*120;
+    s.style.cssText = `left:${Math.random()*100}%;width:${size}px;height:${size}px;background:${TILE_COLORS[i%TILE_COLORS.length]};animation-duration:${14+Math.random()*20}s;animation-delay:${-Math.random()*30}s`;
+    b.appendChild(s);
+  }
+})();
+
+/* =================== SETUP =================== */
+function renderSetup(){
+  const tc = $("teamCount"); tc.innerHTML = "";
+  for(let n=2;n<=6;n++){
+    const b = document.createElement("button");
+    b.className = "pill" + (n===teamCount?" on":""); b.textContent = n;
+    b.onclick = ()=>{ teamCount=n; renderSetup(); };
+    tc.appendChild(b);
+  }
+  const ti = $("teamInputs"); ti.innerHTML = "";
+  for(let i=0;i<teamCount;i++){
+    const d = document.createElement("div"); d.className="team-input"; d.style.borderLeft = `6px solid ${COLORS[i]}`;
+    const e = document.createElement("span"); e.className="emo"; e.textContent=setupTeams[i].emoji; e.title="Tap to change";
+    e.onclick = ()=>{ const k=(EMOJIS.indexOf(setupTeams[i].emoji)+1)%EMOJIS.length; setupTeams[i].emoji=EMOJIS[k]; e.textContent=EMOJIS[k]; };
+    const inp = document.createElement("input"); inp.value=setupTeams[i].name; inp.maxLength=18;
+    inp.oninput = ()=>{ setupTeams[i].name = inp.value; };
+    d.append(e, inp); ti.appendChild(d);
+  }
+}
+renderSetup();
+
+$("startBtn").onclick = ()=>{
+  opts = {timer:$("optTimer").checked, power:$("optPower").checked};
+  soundOn = $("optSound").checked; updateMute();
+  teams = setupTeams.slice(0,teamCount).map((t,i)=>({name:(t.name||"").trim()||DEFAULT_NAMES[i], emoji:t.emoji, color:COLORS[i], score:0}));
+  order = shuffle([...Array(QUESTIONS.length).keys()]);
+  used = {}; turn = 0;
+  show("game"); renderBoard(); renderScores(); sfx.open();
+};
+
+function show(id){ ["setup","game","end"].forEach(s=>$(s).classList.toggle("hidden", s!==id)); window.scrollTo(0,0); }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+/* =================== BOARD =================== */
+function renderBoard(){
+  const g = $("grid"); g.innerHTML = "";
+  order.forEach((qi,i)=>{
+    const t = document.createElement("button");
+    t.className = "tile" + (used[i]!==undefined?" used":"");
+    t.style.setProperty("--c", TILE_COLORS[i%TILE_COLORS.length]);
+    t.innerHTML = used[i]!==undefined ? `${i+1}<span class="who">${used[i]===null?"❌":teams[used[i]].emoji}</span>` : (i+1);
+    if(used[i]===undefined) t.onclick = ()=>openQuestion(i);
+    g.appendChild(t);
+  });
+  const left = order.length - Object.keys(used).length;
+  $("status").textContent = left ? `${teams[turn].emoji} ${teams[turn].name}, choose a number! · ${left} question${left>1?"s":""} left` : "All questions answered! Click 🏁 End game to see the winner.";
+}
+
+function renderScores(popIdx){
+  const sb = $("scoreboard"); sb.innerHTML = "";
+  teams.forEach((t,i)=>{
+    const d = document.createElement("div");
+    d.className = "team" + (i===turn?" turn":"");
+    d.style.setProperty("--c", t.color);
+    d.innerHTML = `<div class="tname">${t.emoji} ${esc(t.name)}</div><div class="tscore ${popIdx&&popIdx.includes(i)?"pop":""}">${t.score}</div>
+      <div class="adj"><button data-d="-5" title="Minus 5">−</button><button data-d="5" title="Plus 5">+</button></div>`;
+    d.querySelectorAll("button").forEach(b=>b.onclick=()=>{ t.score += +b.dataset.d; renderScores([i]); });
+    sb.appendChild(d);
+  });
+}
+function esc(s){ return s.replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function nextTurn(){ turn = (turn+1)%teams.length; renderScores(); renderBoard(); }
+$("skipTurnBtn").onclick = nextTurn;
+
+/* =================== QUESTION =================== */
+function openQuestion(tileIdx){
+  const q = QUESTIONS[order[tileIdx]];
+  current = {tileIdx, q, answering: turn};
+  const team = teams[turn];
+  $("qbox").style.setProperty("--c", TILE_COLORS[tileIdx%TILE_COLORS.length]);
+  $("qNum").textContent = "#" + (tileIdx+1);
+  $("qCat").textContent = q.cat;
+  $("qTeam").textContent = `${team.emoji} ${team.name}`; $("qTeam").style.background = team.color;
+  $("qText").textContent = q.q;
+  const ch = $("choices"); ch.innerHTML = "";
+  q.c.forEach((c,i)=>{ const d=document.createElement("div"); d.className="choice"; d.innerHTML=`<b>${"ABCD"[i]}</b><span></span>`; d.querySelector("span").textContent=c; ch.appendChild(d); });
+  $("afterReveal").classList.add("hidden");
+  $("stealRow").classList.add("hidden");
+  $("qFact").innerHTML = "💡 <strong>Fun fact:</strong> " + q.f;
+  $("qTalk").innerHTML = "🗣️ <strong>Talk Time:</strong> " + esc(q.t) + " <em>Answer in a full sentence!</em>";
+  setActions([{cls:"reveal", txt:"Show answer 👀", fn:reveal}]);
+  $("qModal").classList.remove("hidden");
+  sfx.open();
+  startTimer();
+}
+
+function setActions(list){
+  const a = $("qActions"); a.innerHTML = "";
+  list.forEach(o=>{ const b=document.createElement("button"); b.className="btn "+o.cls; b.textContent=o.txt; b.onclick=o.fn; a.appendChild(b); });
+}
+
+function startTimer(){
+  stopTimer();
+  $("timerWrap").classList.toggle("hidden", !opts.timer);
+  if(!opts.timer) return;
+  let s = 30; const bar = $("timerBar"), lab = $("timerLabel");
+  bar.style.transition="none"; bar.style.width="100%"; lab.textContent = "⏱️ 30";
+  requestAnimationFrame(()=>{ bar.style.transition="width 1s linear"; });
+  timerId = setInterval(()=>{
+    s--; bar.style.width = (s/30*100)+"%"; lab.textContent = s>0 ? "⏱️ "+s : "⏰ Time's up! Final answer?";
+    if(s<=5 && s>0) sfx.tick();
+    if(s<=0){ sfx.buzz(); stopTimer(); }
+  },1000);
+}
+function stopTimer(){ if(timerId){ clearInterval(timerId); timerId=null; } }
+
+function reveal(){
+  stopTimer(); sfx.reveal();
+  const {q} = current;
+  [...$("choices").children].forEach((d,i)=>d.classList.add(i===q.a?"right":"wrong"));
+  $("afterReveal").classList.remove("hidden");
+  const t = teams[current.answering];
+  setActions([
+    {cls:"ok", txt:`✅ ${t.name} got it! (+10)`, fn:()=>correct(current.answering)},
+    {cls:"no", txt:"❌ Wrong answer", fn:wrong}
+  ]);
+}
+
+function correct(ti){
+  sfx.right(); teams[ti].score += 10; used[current.tileIdx] = ti; renderScores([ti]);
+  current.winner = ti;
+  setActions([{cls:"grey", txt:"Continue ➜", fn:finishQuestion}]);
+  $("stealRow").classList.add("hidden");
+}
+
+function wrong(){
+  sfx.wrong();
+  const others = teams.map((t,i)=>i).filter(i=>i!==current.answering);
+  setActions([{cls:"grey", txt:"Nobody gets it. Continue ➜", fn:()=>{ used[current.tileIdx]=null; current.winner=null; finishQuestion(); }}]);
+  const row = $("stealRow"); row.innerHTML = `<div style="width:100%;text-align:center;font:600 18px Fredoka;color:#0f6e80">🦝 Steal chance! Did another team know it?</div>`;
+  others.forEach(i=>{ const b=document.createElement("button"); b.className="btn steal"; b.style.background=teams[i].color; b.textContent=`${teams[i].emoji} ${teams[i].name} steals! +10`; b.onclick=()=>correct(i); row.appendChild(b); });
+  row.classList.remove("hidden");
+}
+
+function finishQuestion(){
+  $("qModal").classList.add("hidden"); stopTimer();
+  const w = current.winner;
+  if(opts.power && w!==null && w!==undefined && Math.random()<0.4){ showPower(w); }
+  else nextTurn();
+}
+$("qClose").onclick = ()=>{
+  stopTimer(); $("qModal").classList.add("hidden");
+  if(used[current.tileIdx]!==undefined) { finishQuestion(); }
+};
+
+/* =================== POWER-UPS =================== */
+function showPower(ti){
+  const p = POWERS[Math.floor(Math.random()*POWERS.length)];
+  const flip = $("flip"); flip.classList.remove("go");
+  $("pIcon").textContent = p.icon; $("pName").textContent = p.name;
+  $("pDesc").textContent = `${teams[ti].emoji} ${teams[ti].name}: ${p.desc}`;
+  const tg = $("pTargets"); tg.innerHTML = "";
+  const done = (pop)=>{ renderScores(pop); setTimeout(()=>{ $("pModal").classList.add("hidden"); nextTurn(); }, 1300); tg.innerHTML=""; };
+  if(p.target && teams.length>1){
+    teams.forEach((t,i)=>{ if(i===ti) return;
+      const b=document.createElement("button"); b.className="btn"; b.style.background=t.color; b.textContent=`${t.emoji} ${t.name} (${t.score})`;
+      b.onclick=()=>{
+        if(p.id==="steal"){ teams[i].score-=15; teams[ti].score+=15; }
+        if(p.id==="swap"){ const s=teams[i].score; teams[i].score=teams[ti].score; teams[ti].score=s; }
+        if(p.id==="gift"){ teams[i].score+=10; }
+        sfx.power(); done([i,ti]);
+      };
+      tg.appendChild(b);
+    });
+    if(p.optional){ const b=document.createElement("button"); b.className="btn grey"; b.textContent="No thanks, keep my score"; b.onclick=()=>done([]); tg.appendChild(b); }
+  } else {
+    const b=document.createElement("button"); b.className="btn ok"; b.textContent="OK! ➜";
+    b.onclick=()=>{
+      if(p.id==="bonus") teams[ti].score+=20;
+      if(p.id==="lucky") teams[ti].score+=7;
+      if(p.id==="double") teams[ti].score*=2;
+      if(p.id==="oops") teams[ti].score-=10;
+      if(p.id==="zap") teams.forEach((t,i)=>{ if(i!==ti) t.score-=5; });
+      p.id==="oops" ? sfx.wrong() : sfx.power();
+      done(p.id==="zap" ? teams.map((t,i)=>i).filter(i=>i!==ti) : [ti]);
+    };
+    tg.appendChild(b);
+  }
+  $("pModal").classList.remove("hidden");
+  $("pFront").onclick = ()=>{ flip.classList.add("go"); sfx.power(); };
+}
+
+/* =================== END =================== */
+$("endBtn").onclick = endGame;
+function endGame(){
+  stopTimer();
+  const ranked = teams.map((t,i)=>({...t,i})).sort((a,b)=>b.score-a.score);
+  const top = ranked[0].score, winners = ranked.filter(t=>t.score===top);
+  $("winnerTitle").textContent = winners.length>1 ? "It's a tie! 🤝" : `${winners[0].emoji} ${winners[0].name} win!`;
+  const pod = $("podium"); pod.innerHTML = "";
+  const medals = ["🥇","🥈","🥉"], heights = [260,200,160], showOrder = [1,0,2];
+  showOrder.forEach((r,k)=>{ const t = ranked[r]; if(!t) return;
+    const d=document.createElement("div"); d.className="pod"; d.style.setProperty("--c",t.color); d.style.height=heights[r]+"px"; d.style.animationDelay=(k*.2)+"s";
+    d.innerHTML=`<div class="medal">${medals[r]}</div><div class="pn">${t.emoji} ${esc(t.name)}</div><div class="ps">${t.score}</div>`;
+    pod.appendChild(d);
+  });
+  $("others").textContent = ranked.slice(3).map((t,k)=>`${k+4}. ${t.emoji} ${t.name}: ${t.score}`).join("   ·   ");
+  show("end"); sfx.win(); confetti();
+}
+$("againBtn").onclick = ()=>{ show("setup"); renderSetup(); };
+$("backBtn").onclick = ()=>{ show("game"); renderScores(); renderBoard(); };
+
+function updateMute(){ $("muteBtn").textContent = soundOn ? "🔊 Sound" : "🔇 Muted"; }
+$("muteBtn").onclick = ()=>{ soundOn=!soundOn; updateMute(); };
+
+/* =================== CONFETTI =================== */
+function confetti(){
+  const cv=$("confetti"), ctx=cv.getContext("2d"); cv.width=innerWidth; cv.height=innerHeight;
+  const ps = Array.from({length:220},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height,w:6+Math.random()*8,h:10+Math.random()*10,
+    c:TILE_COLORS[Math.floor(Math.random()*TILE_COLORS.length)],vy:2+Math.random()*4,vx:-2+Math.random()*4,r:Math.random()*6,vr:-.2+Math.random()*.4}));
+  let frames=0;
+  (function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ps.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle=p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore(); });
+    if(++frames<420) requestAnimationFrame(draw); else ctx.clearRect(0,0,cv.width,cv.height);
+  })();
+}
+</script>
+</body>
+</html>
