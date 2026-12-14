@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spelling Bee Challenge</title>
+<meta name="claude:search" content="An interactive spelling bee game for Grade 7 English students. Players hear a word read aloud, see its meaning and an example sentence, and type the spelling before a countdown timer runs out. Three levels (easy, medium, hard), solo or two-team play, hints, streaks and a results screen with the words to practise. Bright honey-yellow honeycomb look with a cartoon bee.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#2a1f05);--card:light-dark(#fff,#1d1710);--ink:light-dark(#1d1a2f,#fff4d6);--soft:light-dark(#5b5670,#d9c99e);--pink:#ff3e7f;--blue:light-dark(#2f6bff,#6d97ff);--ok:light-dark(#11a36a,#38d394);--bad:light-dark(#e5383b,#ff6b6e);--line:light-dark(#1d1a2f,#ffd23f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M28 66L0 50V18L28 2l28 16v32zM28 98V66M0 18L-28 2M56 18l28-16' fill='none' stroke='%23000' stroke-opacity='.07' stroke-width='2'/%3E%3C/svg%3E")}
+h1,h2,h3,.f{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;margin:0}
+button{font:700 17px Nunito,sans-serif;cursor:pointer;border:3px solid var(--line);border-radius:14px;min-height:48px;padding:8px 18px;background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--line);transition:transform .1s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+button:focus-visible,input:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+.wrap{max-width:980px;margin:0 auto;padding:18px 16px 40px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+header svg{width:74px;flex:none;animation:hover 2.4s ease-in-out infinite}
+@keyframes hover{50%{transform:translateY(-6px) rotate(-4deg)}}
+header h1{font-size:clamp(32px,6vw,50px);font-weight:700}
+header p{margin:2px 0 0;font-weight:700;color:var(--soft)}
+.panel{background:var(--card);border:4px solid var(--line);border-radius:26px;box-shadow:0 8px 0 var(--line);padding:clamp(18px,4vw,34px)}
+</style>
+<div class="wrap">
+<header>
+  <svg viewBox="0 0 100 90" aria-hidden="true"><ellipse cx="38" cy="22" rx="18" ry="22" fill="#cfefff" stroke="#1d1a2f" stroke-width="4" transform="rotate(-25 38 22)"/><ellipse cx="60" cy="20" rx="16" ry="20" fill="#cfefff" stroke="#1d1a2f" stroke-width="4" transform="rotate(20 60 20)"/><ellipse cx="50" cy="56" rx="38" ry="28" fill="#ffc21a" stroke="#1d1a2f" stroke-width="4"/><path d="M36 30q-6 26 0 52M56 29q-6 27 0 55" stroke="#1d1a2f" stroke-width="9" fill="none"/><circle cx="74" cy="50" r="5" fill="#1d1a2f"/><circle cx="76" cy="48" r="1.6" fill="#fff"/><path d="M70 64q6 5 12 0" stroke="#1d1a2f" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="82" cy="58" r="4" fill="#ff3e7f" opacity=".6"/><path d="M12 58l-10 2 10 4" fill="#1d1a2f"/><path d="M76 30q2-14 12-16M84 34q8-10 14-8" stroke="#1d1a2f" stroke-width="3" fill="none"/></svg>
+  <div><h1>Spelling Bee Challenge</h1><p>Listen, think, spell — beat the clock!</p></div>
+</header>
+
+<style>
+#start h2{font-size:clamp(26px,4vw,34px);margin-bottom:14px}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:8px 0 22px}
+.lv{display:block;text-align:left;padding:18px;border-radius:20px;min-height:0}
+.lv b{display:block;font:700 26px Fredoka,sans-serif}
+.lv span{font-weight:700;font-size:15px}
+.lv[aria-pressed=true]{outline:5px solid var(--pink);outline-offset:3px}
+.lv.e{background:#7be0a8;color:#10331f}.lv.m{background:#7cc4ff;color:#0f2742}.lv.h{background:#ff8fb3;color:#3d0b1d}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.go{background:var(--pink);color:#fff;font:700 24px Fredoka,sans-serif;padding:12px 34px;margin-top:22px}
+.teams{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.teams input{font:700 16px Nunito,sans-serif;padding:10px 12px;border:3px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:180px}
+.note{font-size:14px;color:var(--soft);margin-top:16px}
+</style>
+<section id="start" class="panel">
+  <h2>Choose your level</h2>
+  <div class="levels">
+    <button class="lv e" data-lv="easy" aria-pressed="true"><b>Easy</b><span>Everyday tricky words · 45 seconds each</span></button>
+    <button class="lv m" data-lv="medium" aria-pressed="false"><b>Medium</b><span>Words that trip people up · 35 seconds each</span></button>
+    <button class="lv h" data-lv="hard" aria-pressed="false"><b>Hard</b><span>Champion words · 25 seconds each</span></button>
+  </div>
+  <div class="row"><strong>Players:</strong>
+    <div class="row seg" id="mode"><button data-m="solo" aria-pressed="true">Solo</button><button data-m="teams" aria-pressed="false">Two teams</button></div>
+    <strong style="margin-left:8px">Words:</strong>
+    <div class="row seg" id="count"><button data-n="10" aria-pressed="true">10</button><button data-n="15" aria-pressed="false">15</button><button data-n="20" aria-pressed="false">20</button></div>
+  </div>
+  <div class="teams hide" id="teamNames"><input id="tA" value="Team Honey" aria-label="Team 1 name" maxlength="20"><input id="tB" value="Team Buzz" aria-label="Team 2 name" maxlength="20"></div>
+  <button class="go" id="goBtn">Start the bee!</button>
+  <p class="note">Turn your sound on — each word is read aloud. In team mode the teams take turns, and the team with the most points wins.</p>
+</section>
+
+<style>
+#game{display:grid;gap:16px}
+.hud{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.chip{background:var(--card);border:3px solid var(--line);border-radius:999px;padding:6px 16px;font-weight:800}
+.chip.turn{background:var(--blue);color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:22px;align-items:center}
+@media(max-width:640px){.stage{grid-template-columns:1fr}.clock{order:-1;justify-self:center;width:130px!important}}
+.clock{position:relative;width:190px;aspect-ratio:1}
+.clock svg{width:100%;height:100%;transform:rotate(-90deg)}
+.clock circle{fill:none;stroke-width:14}
+#ring{stroke:var(--ok);stroke-linecap:round;transition:stroke-dashoffset 1s linear,stroke .3s}
+.clock div{position:absolute;inset:0;display:grid;place-items:center;font:700 52px Fredoka,sans-serif}
+.clock.warn #ring{stroke:var(--bad)}.clock.warn div{color:var(--bad);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.12)}}
+.hear{display:flex;flex-wrap:wrap;gap:10px}
+.hear .big{background:var(--blue);color:#fff;font:700 22px Fredoka,sans-serif;padding:12px 26px}
+.clue{margin:18px 0 0;display:grid;gap:8px}
+.clue p{margin:0}
+.clue em{font-style:normal;font-weight:800;color:var(--pink)}
+.pos{display:inline-block;background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:0 8px;font-size:14px;font-weight:800;margin-right:6px;color:#1d1a2f}
+#letters{font:700 22px Fredoka,sans-serif;letter-spacing:4px;color:var(--soft);min-height:28px}
+form{display:flex;gap:10px;flex-wrap:wrap}
+#ans{flex:1 1 240px;font:700 clamp(24px,4vw,32px) Fredoka,sans-serif;padding:10px 16px;border:4px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);letter-spacing:2px}
+form .sub{background:var(--pink);color:#fff;font:700 22px Fredoka,sans-serif}
+.tools{display:flex;flex-wrap:wrap;gap:10px}
+.tools button{font-size:15px;min-height:44px;padding:6px 14px}
+#fb{border-radius:18px;padding:14px 18px;font-weight:800;font-size:19px}
+#fb.ok{background:#c9f6df;color:#0b4a2f;border:3px solid #11a36a}
+#fb.no{background:#ffd9da;color:#6a1012;border:3px solid #e5383b}
+#fb .w{font:700 28px Fredoka,sans-serif;letter-spacing:2px}
+#fb button{margin-top:10px;background:#1d1a2f;color:#fff;box-shadow:none;border-color:#1d1a2f}
+.bar{height:14px;border:3px solid var(--line);border-radius:99px;background:var(--card);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pink);width:0;transition:width .4s}
+#paused{position:fixed;inset:0;background:rgba(29,26,47,.85);display:grid;place-items:center;z-index:5;color:#fff;text-align:center}
+#paused h2{font-size:48px;margin-bottom:16px}
+</style>
+<section id="game" class="hide">
+  <div class="hud">
+    <span class="chip" id="hLevel">Easy</span>
+    <span class="chip" id="hWord">Word 1 of 10</span>
+    <span class="chip" id="hScore">Score 0</span>
+    <span class="chip" id="hStreak">Streak 0</span>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="panel">
+    <div class="stage">
+      <div>
+        <div class="hear">
+          <button class="big" id="say">🔊 Hear the word</button>
+          <button id="slow">Say it slowly</button>
+          <button id="sent">Use it in a sentence</button>
+        </div>
+        <div class="clue">
+          <p><span class="pos" id="pos">noun</span><span id="def"></span></p>
+          <p id="ex"></p>
+          <div id="letters" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="clock" id="clock"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" stroke="light-dark(#eee3c0,#3a2f18)" style="stroke:color-mix(in srgb,var(--line) 15%,transparent)"/><circle id="ring" cx="100" cy="100" r="86" stroke-dasharray="540.4" stroke-dashoffset="0"/></svg><div id="secs">45</div></div>
+    </div>
+  </div>
+  <form id="form" autocomplete="off">
+    <input id="ans" aria-label="Type your spelling" placeholder="Type the spelling…" spellcheck="false" autocapitalize="off" autocorrect="off">
+    <button class="sub" id="subBtn">Check ✓</button>
+  </form>
+  <div class="tools">
+    <button id="hint1">💡 Show first letter (−3)</button>
+    <button id="hint2">💡 Show number of letters (−2)</button>
+    <button id="pauseBtn">⏸ Pause</button>
+    <button id="quitBtn">Quit</button>
+  </div>
+  <div id="fb" class="hide" aria-live="assertive"></div>
+</section>
+<div id="paused" class="hide"><div><h2>Paused</h2><button id="resume">▶ Resume</button></div></div>
+
+<style>
+#end h2{font-size:clamp(32px,5vw,46px)}
+.stars{font-size:54px;letter-spacing:6px;margin:8px 0}
+.big-score{font:700 64px Fredoka,sans-serif;color:var(--pink)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:18px 0}
+.sum div{border:3px solid var(--line);border-radius:16px;padding:10px 14px;font-weight:800}
+.sum b{display:block;font:700 32px Fredoka,sans-serif}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:10px;padding:0;list-style:none}
+.list li{border-radius:12px;padding:8px 12px;font-weight:700;border:2px solid}
+.list .y{background:#c9f6df;color:#0b4a2f;border-color:#11a36a}
+.list .n{background:#ffd9da;color:#6a1012;border-color:#e5383b}
+.list small{display:block;font-weight:600}
+</style>
+<section id="end" class="panel hide">
+  <h2 id="endTitle">Well done!</h2>
+  <div class="stars" id="stars"></div>
+  <div class="big-score" id="endScore"></div>
+  <div class="sum" id="sum"></div>
+  <h3>Your words</h3>
+  <ul class="list" id="list"></ul>
+  <div class="row" style="margin-top:22px">
+    <button class="go" id="again" style="margin:0">Play again</button>
+    <button id="next">Next level ➜</button>
+    <button id="home">Change level</button>
+  </div>
+</section>
+</div>
+
+<script>
+{
+const W={
+easy:[
+["friend","noun","a person you know well and like","My best ___ sits next to me in English class."],
+["because","conjunction","for the reason that","We stayed inside ___ it was raining."],
+["believe","verb","to think that something is true","I ___ you can win the race."],
+["island","noun","a piece of land with water all around it","They sailed to a small ___ in the middle of the sea."],
+["answer","noun","what you say or write back to a question","Write your ___ on the board."],
+["enough","adjective","as much as you need","Do we have ___ chairs for everyone?"],
+["through","preposition","in one side and out of the other","The train went ___ a long, dark tunnel."],
+["weird","adjective","very strange or unusual","The cat made a ___ noise last night."],
+["ceiling","noun","the top inside surface of a room","A spider was hanging from the ___."],
+["tomorrow","noun","the day after today","Our spelling test is ___ morning."],
+["address","noun","the details of where someone lives","Please write your ___ on the envelope."],
+["surprise","noun","something you did not expect","The party was a big ___ for my mum."],
+["library","noun","a place where you can borrow books","I return my books to the school ___ every Friday."],
+["guard","verb","to watch and protect something","Two dogs ___ the farm at night."],
+["minute","noun","sixty seconds","The bus will arrive in one ___."],
+["thought","noun","an idea or something you think","She had a sudden ___ and smiled."],
+["Wednesday","noun","the day after Tuesday","We have PE on ___."],
+["often","adverb","many times","I ___ read before I go to sleep."],
+["special","adjective","different and better than usual","Today is a ___ day — it's my birthday!"],
+["already","adverb","before now, or sooner than expected","I have ___ finished my homework."],
+["caught","verb","past tense of catch","The goalkeeper ___ the ball with one hand."],
+["height","noun","how tall someone or something is","The nurse measured my ___."],
+["quiet","adjective","making very little noise","Please be ___ in the library."],
+["laugh","verb","to make sounds that show you think something is funny","His jokes always make me ___."],
+["piece","noun","a part of something","Can I have a ___ of cake, please?"]],
+medium:[
+["necessary","adjective","needed; you must have it","Is it ___ to bring a pencil case?"],
+["separate","adjective","not joined; apart","Keep the paper and plastic in ___ boxes."],
+["definitely","adverb","without any doubt","I will ___ come to your party."],
+["environment","noun","the natural world around us","We must protect the ___ for the future."],
+["government","noun","the group of people who run a country","The ___ announced a new law."],
+["restaurant","noun","a place where you pay to eat a meal","We had dinner at an Italian ___."],
+["vegetable","noun","a plant we eat, such as a carrot","My favourite ___ is broccoli."],
+["temperature","noun","how hot or cold something is","The ___ dropped below zero last night."],
+["disappear","verb","to go out of sight","The magician made the rabbit ___."],
+["immediately","adverb","right now, without waiting","Come here ___!"],
+["knowledge","noun","what you know and understand","Reading books increases your ___."],
+["character","noun","a person in a story","Jo March is my favourite ___ in Little Women."],
+["describe","verb","to say what something or someone is like","Can you ___ the main setting of the story?"],
+["experience","noun","something that happens to you","Visiting the museum was a great ___."],
+["interrupt","verb","to stop someone while they are speaking","Please don't ___ me when I'm talking."],
+["opinion","noun","what you think about something","In my ___, the book is better than the film."],
+["recommend","verb","to suggest something because it is good","I ___ this novel to everyone in the class."],
+["persuade","verb","to make someone agree by giving reasons","She tried to ___ her parents to buy a dog."],
+["especially","adverb","more than usual; particularly","I love fruit, ___ mangoes."],
+["foreign","adjective","from another country","Learning a ___ language is fun."],
+["opportunity","noun","a chance to do something","This trip is a great ___ to practise English."],
+["competition","noun","an event where people try to win","Our class entered a poetry ___."],
+["beginning","noun","the start of something","The ___ of the novel is very exciting."],
+["February","noun","the second month of the year","My cousin was born in ___."],
+["sentence","noun","a group of words with a full meaning","Start every ___ with a capital letter."]],
+hard:[
+["embarrass","verb","to make someone feel shy or ashamed","Please don't ___ me in front of my friends."],
+["rhythm","noun","a regular, repeated pattern of sounds or beats","The poem has a strong ___."],
+["conscience","noun","the inner feeling that tells you what is right or wrong","His ___ told him to tell the truth."],
+["accommodation","noun","a place to live or stay","We booked our ___ near the beach."],
+["occurrence","noun","something that happens","Snow is a rare ___ in this city."],
+["millennium","noun","a period of one thousand years","The year 2000 began a new ___."],
+["guarantee","noun","a firm promise","The shop gave us a two-year ___."],
+["privilege","noun","a special right or advantage","It is a ___ to meet the author."],
+["mischievous","adjective","enjoying playful tricks","The ___ puppy hid my shoes."],
+["questionnaire","noun","a set of written questions to collect information","Please fill in the ___ about school lunches."],
+["onomatopoeia","noun","a word that sounds like what it describes, like 'buzz'","'Bang' and 'sizzle' are examples of ___."],
+["silhouette","noun","a dark shape seen against a light background","We saw the ___ of a cat in the window."],
+["entrepreneur","noun","a person who starts their own business","The young ___ opened a bakery."],
+["exaggerate","verb","to make something seem bigger or better than it is","Don't ___ — it wasn't a hundred people!"],
+["pronunciation","noun","the way a word is said","Her ___ of French words is excellent."],
+["parallel","adjective","side by side and always the same distance apart","The two roads are ___ to each other."],
+["playwright","noun","a person who writes plays","Shakespeare is the most famous English ___."],
+["acquaintance","noun","a person you know a little, but not well","He is an ___ from my old school."],
+["perseverance","noun","continuing to try even when it is difficult","With ___, she finally finished the marathon."],
+["miniature","adjective","very small; a tiny copy of something","She collects ___ books."],
+["alliteration","noun","repeating the same first sound in nearby words","'Silly snakes slither slowly' uses ___."],
+["personification","noun","giving human qualities to things that are not human","'The wind whispered' is an example of ___."],
+["protagonist","noun","the main character in a story","Jane Eyre is the ___ of the novel."],
+["aggressive","adjective","angry and ready to attack or argue","The dog became ___ when strangers came near."],
+["consensus","noun","an agreement reached by everyone in a group","The class reached a ___ about the trip."]]};
+const TIME={easy:45,medium:35,hard:25},ORDER=['easy','medium','hard'],NAME={easy:'Easy',medium:'Medium',hard:'Hard'};
+const $=id=>document.getElementById(id);
+let lv='easy',mode='solo',N=10,list=[],i=0,score=[0,0],streak=0,best=0,left=0,tick=null,answered=false,hints=0,results=[],turn=0,teamNames=['',''];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// speech
+let voice=null;
+function pickVoice(){const v=speechSynthesis.getVoices();voice=v.find(x=>/en-GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+function speak(t,rate=.9){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.lang='en-GB';u.rate=rate;speechSynthesis.speak(u)}catch(e){}}
+// sound effects
+let ac=null;
+function beep(ok){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const notes=ok?[523,659,784]:[311,233];notes.forEach((f,k)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ok?'triangle':'sawtooth';o.frequency.value=f;g.gain.setValueAtTime(.18,ac.currentTime+k*.12);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+k*.12+.25);o.connect(g).connect(ac.destination);o.start(ac.currentTime+k*.12);o.stop(ac.currentTime+k*.12+.3)})}catch(e){}}
+
+function pressGroup(sel,btn){document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',b===btn))}
+document.querySelectorAll('.lv').forEach(b=>b.onclick=()=>{lv=b.dataset.lv;pressGroup('.lv',b)});
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;pressGroup('#mode button',b);$('teamNames').classList.toggle('hide',mode!=='teams')});
+document.querySelectorAll('#count button').forEach(b=>b.onclick=()=>{N=+b.dataset.n;pressGroup('#count button',b)});
+
+function show(id){['start','game','end'].forEach(s=>$(s).classList.toggle('hide',s!==id));window.scrollTo(0,0)}
+function shuffle(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+
+function start(){
+  teamNames=[$('tA').value.trim()||'Team 1',$('tB').value.trim()||'Team 2'];
+  list=shuffle(W[lv]).slice(0,N);i=0;score=[0,0];streak=0;best=0;results=[];turn=0;
+  $('hLevel').textContent=NAME[lv]+' level';
+  show('game');load();
+}
+function load(){
+  const [w,pos,def,ex]=list[i];answered=false;hints=0;
+  $('pos').textContent=pos;$('def').textContent=def;
+  $('ex').innerHTML=esc(ex).replace('___','<em>______</em>');
+  $('letters').textContent='';$('ans').value='';$('ans').disabled=false;$('subBtn').disabled=false;
+  $('hint1').disabled=false;$('hint2').disabled=false;
+  $('fb').className='hide';$('fb').innerHTML='';
+  $('hWord').textContent=`Word ${i+1} of ${list.length}`;
+  $('prog').style.width=(i/list.length*100)+'%';
+  hud();
+  left=TIME[lv];drawClock();clearInterval(tick);tick=setInterval(step,1000);
+  $('ans').focus();
+  setTimeout(()=>speak(w),250);
+}
+function hud(){
+  if(mode==='teams'){$('hScore').textContent=`${teamNames[0]} ${score[0]} · ${teamNames[1]} ${score[1]}`;$('hStreak').textContent=`${teamNames[turn]}'s turn`;$('hStreak').classList.add('turn')}
+  else{$('hScore').textContent='Score '+score[0];$('hStreak').textContent='Streak '+streak+(streak>=3?' 🔥':'');$('hStreak').classList.remove('turn')}
+}
+function drawClock(){const t=TIME[lv];$('secs').textContent=left;$('ring').style.strokeDashoffset=540.4*(1-left/t);$('clock').classList.toggle('warn',left<=10)}
+function step(){left--;drawClock();if(left<=0){clearInterval(tick);check(true)}}
+
+function check(timeUp){
+  if(answered)return;answered=true;clearInterval(tick);
+  const w=list[i][0],typed=$('ans').value.trim();
+  const ok=!timeUp&&typed.toLowerCase()===w.toLowerCase();
+  let pts=0;
+  if(ok){pts=Math.max(1,10+Math.ceil(left/3)-hints);streak++;best=Math.max(best,streak);if(mode==='solo'&&streak>=3)pts+=2}else streak=0;
+  score[mode==='teams'?turn:0]+=pts;
+  results.push({w,typed,ok,team:turn});
+  beep(ok);
+  $('ans').disabled=true;$('subBtn').disabled=true;$('hint1').disabled=true;$('hint2').disabled=true;
+  const fb=$('fb');fb.className=ok?'ok':'no';
+  const who=mode==='teams'?esc(teamNames[turn])+': ':'';
+  fb.innerHTML=ok?`${who}Brilliant! +${pts} points<div class="w">${esc(w)}</div>`
+    :`${who}${timeUp?"Time's up!":'Not quite!'} ${typed?'You wrote <s>'+esc(typed)+'</s>. ':''}The correct spelling is:<div class="w">${esc(w)}</div>`;
+  const b=document.createElement('button');b.textContent=i+1<list.length?'Next word ➜':'See results ➜';b.onclick=next;fb.appendChild(b);
+  if(mode==='teams')turn=1-turn;
+  hud();setTimeout(()=>b.focus(),50);
+}
+function next(){i++;if(i<list.length)load();else finish()}
+
+function finish(){
+  clearInterval(tick);$('prog').style.width='100%';
+  const right=results.filter(r=>r.ok).length,pct=right/list.length;
+  const st=pct>=.9?3:pct>=.6?2:pct>=.3?1:0;
+  $('stars').textContent='★'.repeat(st)+'☆'.repeat(3-st);
+  if(mode==='teams'){
+    const r0=results.filter(r=>r.team===0&&r.ok).length,r1=results.filter(r=>r.team===1&&r.ok).length;
+    $('endTitle').textContent=score[0]===score[1]?"It's a tie!":`${score[0]>score[1]?teamNames[0]:teamNames[1]} wins!`;
+    $('endScore').textContent=`${score[0]} – ${score[1]}`;
+    $('sum').innerHTML=`<div><b>${score[0]}</b>${esc(teamNames[0])} · ${r0} correct</div><div><b>${score[1]}</b>${esc(teamNames[1])} · ${r1} correct</div><div><b>${right}/${list.length}</b>words spelt correctly</div>`;
+  }else{
+    $('endTitle').textContent=['Keep practising!','Good effort!','Great spelling!','Spelling champion!'][st];
+    $('endScore').textContent=score[0]+' points';
+    $('sum').innerHTML=`<div><b>${right}/${list.length}</b>correct</div><div><b>${best}</b>best streak</div><div><b>${NAME[lv]}</b>level</div>`;
+  }
+  $('list').innerHTML=results.map(r=>`<li class="${r.ok?'y':'n'}">${r.ok?'✓':'✗'} ${esc(r.w)}${!r.ok&&r.typed?`<small>you wrote: ${esc(r.typed)}</small>`:''}${!r.ok&&!r.typed?'<small>no answer</small>':''}${mode==='teams'?`<small>${esc(teamNames[r.team])}</small>`:''}</li>`).join('');
+  const nx=ORDER.indexOf(lv)+1;$('next').classList.toggle('hide',nx>=ORDER.length);
+  show('end');
+}
+
+$('goBtn').onclick=start;
+$('form').addEventListener('submit',e=>{e.preventDefault();if(!answered&&$('ans').value.trim())check(false)});
+$('say').onclick=()=>{speak(list[i][0]);$('ans').focus()};
+$('slow').onclick=()=>{speak(list[i][0],.55);$('ans').focus()};
+$('sent').onclick=()=>{speak(list[i][3].replace('___',list[i][0]));$('ans').focus()};
+$('hint1').onclick=()=>{const w=list[i][0];hints+=3;$('hint1').disabled=true;$('letters').textContent=w[0].toUpperCase()+' '+'_ '.repeat(w.length-1)+($('hint2').disabled?'':'');$('hint2').disabled=true;$('ans').focus()};
+$('hint2').onclick=()=>{const w=list[i][0];hints+=2;$('hint2').disabled=true;$('letters').textContent='_ '.repeat(w.length)+` (${w.length} letters)`;$('ans').focus()};
+$('pauseBtn').onclick=()=>{if(answered)return;clearInterval(tick);try{speechSynthesis.cancel()}catch(e){}$('paused').classList.remove('hide');$('resume').focus()};
+$('resume').onclick=()=>{$('paused').classList.add('hide');if(!answered){clearInterval(tick);tick=setInterval(step,1000)}$('ans').focus()};
+$('quitBtn').onclick=()=>{clearInterval(tick);try{speechSynthesis.cancel()}catch(e){}show('start')};
+$('again').onclick=start;
+$('next').onclick=()=>{lv=ORDER[ORDER.indexOf(lv)+1];pressGroup('.lv',document.querySelector(`.lv[data-lv=${lv}]`));start()};
+$('home').onclick=()=>show('start');
+}
+</script>
+</body>
+</html>
